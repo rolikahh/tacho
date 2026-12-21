@@ -189,7 +189,7 @@ const STY = {
     sub: 'Rundinstrument, Käfer-Stil', max: 150, a0: -135, a1: 135, minor: 5, mid: 10, lab: 20, zero: false,
     fr: 182, bezel: 'chrome', face: ['#1e1e1c', '#0b0b0a'], num: '#f2eee1', night: '#cdf2bd', glow: true,
     font: 'Oswald', fw: 500, fs: 24, lr: 138, tl: [16, 11, 6], tw: [3, 2, 1.2], arc: true,
-    needle: '#f2eee1', nw: 4.2, tail: 26, hub: 17, uy: 166, lamps: true, ky: 344, gy: 321,
+    needle: '#f2eee1', nw: 4.2, tail: 26, hub: 17, uy: 166, ky: 344, gy: 321,
     tot: { y: 246, int: 5, dec: 1 }, trip: { y: 284, int: 3, dec: 1 },
     decBg: '#f2eee1', decFg: '#111', frame: '#000', fstroke: '#555',
     flutter: .9, spring: [5, .48],
@@ -206,7 +206,6 @@ const STY = {
     start: { t: 3482.6, r: 8.1 }
   }
 };
-const LAMPS = [['#45e07a', -38], ['#3f86ff', -13], ['#ff3b30', 13], ['#45e07a', 38]];
 
 /* ---------- state ---------- */
 let S = { k: 'limo', light: false, mode: 'sim', c: {} };
@@ -310,13 +309,6 @@ function build() {
   sc += `<text class="nm" x="200" y="${s.uy}" text-anchor="middle" font-size="${s.shape ? 20 : 15}" font-family="${s.font}" font-weight="500">km/h</text>`;
   o += `<g class="scale">${sc}</g>`;
 
-  /* indicator lamps (Käfer) */
-  if (s.lamps) LAMPS.forEach(([c, a], i) => {
-    const [x, y] = P(84, a);
-    o += `<circle cx="${x}" cy="${y}" r="8.5" fill="#050505" stroke="#555" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="7" fill="${c}" opacity=".16"/>`
-      + `<g id="lamp${i}" opacity="0"><circle cx="${x}" cy="${y}" r="7" fill="${c}"/><circle cx="${+x - 2}" cy="${+y - 2}" r="6" fill="url(#lampOn)"/></g>`;
-  });
-
   /* odometers */
   o += counter('tot', s.tot.y, s.tot.int, s.tot.dec, s) + counter('trip', s.trip.y, s.trip.int, s.trip.dec, s);
 
@@ -342,7 +334,7 @@ function build() {
   refs = {
     ndl: $('ndl'), nsh: $('ndlsh'), knob: $('knob'),
     tot: [...svg.querySelectorAll('.wh-tot')], trip: [...svg.querySelectorAll('.wh-trip')],
-    lamps: s.lamps ? [0, 1, 2, 3].map(i => $('lamp' + i)) : null, last: {}, gpsC: $('gpsC'), gpsH: $('gpsH'), gpsS: null
+    last: {}, gpsC: $('gpsC'), gpsH: $('gpsH'), gpsS: null
   };
   refs.knob.addEventListener('click', resetTrip);
   refs.knob.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetTrip(); } });
@@ -533,12 +525,6 @@ function frame(t) {
     if (k >= 1) resetAnim = null;
   }
   drawWheels('trip', tp);
-
-  /* Käfer lamps: charging + oil glow when the car stands still */
-  if (refs.lamps) {
-    const on = nx < 3 ? 1 : 0;
-    refs.lamps[2].setAttribute('opacity', on); refs.lamps[3].setAttribute('opacity', on);
-  }
 
   /* GPS lamp: green good, orange weak, red no signal */
   const age = performance.now() - lastFix, gs = !lastFix || age > 6000 ? '#ff2a1f' : (lastAcc > 20 || age > 3000) ? '#ff9a1a' : '#3ee06e';
