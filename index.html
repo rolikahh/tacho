@@ -86,8 +86,8 @@ dialog .att a{color:#ffb38f}
 #zsel{color:#ece8dc;font-weight:600;margin-bottom:10px}
 @media (orientation:landscape) and (max-height:560px){
   .app{grid-template-rows:minmax(0,1fr) auto;gap:6px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
-  header,.note,#set,.ctl .pick{display:none}
-  body:not(.opts) .ctl{display:grid}
+  .note,#set,.ctl .pick{display:none}
+  header{position:absolute;top:max(4px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right));z-index:3;padding:0}
   .gw.nav{display:block}
   .gw{width:min((100cqw - 40px) / 2,100cqh - 26px)}
   body[data-s=bike] .gw{width:min((100cqw - 40px) / 2,(100cqh - 26px) * .755)}
@@ -133,7 +133,7 @@ dialog .att a{color:#ffb38f}
       <button id="set">Gesamt-km</button>
       <button id="fs">Vollbild</button>
     </div>
-    <p class="note">Startstände der Zähler sind Beispielwerte. Antippen des Knopfs am Tacho stellt den Tageszähler zurück. Das Zahnrad blendet diese Optionen aus. Im Querformat erscheint neben dem Tacho das Ziel-Instrument.</p>
+    <p class="note">Startstände der Zähler sind Beispielwerte. Antippen des Knopfs am Tacho stellt den Tageszähler zurück. Das Zahnrad blendet diese Optionen aus, auch im Querformat. Im Querformat erscheint neben dem Tacho das Ziel-Instrument.</p>
   </section>
 </div>
 
