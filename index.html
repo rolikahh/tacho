@@ -9,6 +9,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#121212">
+<meta name="apple-mobile-web-app-title" content="Tacho">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Oswald:wght@400;500&family=Varela+Round&display=swap" rel="stylesheet">
@@ -26,9 +30,19 @@ body.night::after{opacity:.62}
   padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
   background:radial-gradient(circle at 50% 44%,var(--glow),transparent 60%)}
 header,.ctl{position:relative;z-index:1}
-header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px}
-h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
-.sub{margin:2px 0 0;color:var(--mut);font-size:15px}
+header{display:flex;justify-content:flex-end;min-height:44px}
+#gear{width:44px;height:44px;padding:0;display:grid;place-items:center;background:transparent;color:var(--mut);border-radius:50%}
+#gear svg{transition:transform .35s}
+#gear[aria-expanded=true]{color:var(--acc)}
+#gear[aria-expanded=true] svg{transform:rotate(90deg)}
+.pick{display:grid;gap:4px;justify-items:center}
+.pick .seg{width:100%}.pick .seg button{flex:1}
+.sub{margin:0;color:var(--mut);font-size:15px}
+body:not(.opts) .ctl{display:none}
+@media not all and (orientation:landscape) and (max-height:560px){
+  body:not(.opts) .gw{width:min(94vw,74vh,620px)}
+  body[data-s=bike]:not(.opts) .gw{width:min(86vw,62vh,500px)}
+}
 .seg{display:flex;background:var(--btn);border-radius:12px;padding:3px;gap:2px}
 .seg button{background:transparent;color:var(--bink);opacity:.7}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--accink);opacity:1}
@@ -79,7 +93,8 @@ dialog .att a{color:#ffb38f}
 #zsel{color:#ece8dc;font-weight:600;margin-bottom:10px}
 @media (orientation:landscape) and (max-height:560px){
   .app{grid-template-rows:minmax(0,1fr) auto;gap:6px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
-  header,.note,#set{display:none}
+  header,.note,#set,.ctl .pick{display:none}
+  body:not(.opts) .ctl{display:grid}
   .gw.nav{display:block}
   .gw{width:min(calc(100dvh - 118px),45vw)}
   body[data-s=bike] .gw{width:min(calc((100dvh - 118px) * .84),40vw)}
@@ -94,15 +109,9 @@ dialog .att a{color:#ffb38f}
 <body data-s="limo">
 <div class="app">
   <header>
-    <div>
-      <h1>Tacho</h1>
-      <p class="sub" id="sub">Limousine, Stil W124</p>
-    </div>
-    <div class="seg" id="sty" role="group" aria-label="Instrument wählen">
-      <button data-k="limo" aria-pressed="true">Limousine</button>
-      <button data-k="kaefer" aria-pressed="false">Käfer</button>
-      <button data-k="bike" aria-pressed="false">Fahrrad</button>
-    </div>
+    <button id="gear" aria-expanded="false" aria-controls="ctl" aria-label="Optionen">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    </button>
   </header>
 
   <main>
@@ -113,7 +122,15 @@ dialog .att a{color:#ffb38f}
     <p id="st" aria-live="polite">Warte auf GPS-Signal …</p>
   </main>
 
-  <section class="ctl">
+  <section class="ctl" id="ctl">
+    <div class="pick">
+      <div class="seg" id="sty" role="group" aria-label="Instrument wählen">
+        <button data-k="limo" aria-pressed="true">Limousine</button>
+        <button data-k="kaefer" aria-pressed="false">Käfer</button>
+        <button data-k="bike" aria-pressed="false">Fahrrad</button>
+      </div>
+      <p class="sub" id="sub">Limousine, Stil W124</p>
+    </div>
     <div class="row">
       <button id="zbtn">Ziel</button>
       <button id="lit" class="tog" aria-pressed="false">Licht</button>
@@ -123,7 +140,7 @@ dialog .att a{color:#ffb38f}
       <button id="set">Gesamt-km</button>
       <button id="fs">Vollbild</button>
     </div>
-    <p class="note">Startstände der Zähler sind Beispielwerte. Antippen des Knopfs am Tacho stellt den Tageszähler zurück. Im Querformat erscheint neben dem Tacho das Ziel-Instrument.</p>
+    <p class="note">Startstände der Zähler sind Beispielwerte. Antippen des Knopfs am Tacho stellt den Tageszähler zurück. Das Zahnrad blendet diese Optionen aus. Im Querformat erscheint neben dem Tacho das Ziel-Instrument.</p>
   </section>
 </div>
 
@@ -603,6 +620,11 @@ function save() {
 document.querySelectorAll('#sty button').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.k)));
 $('lit').addEventListener('click', () => { S.light = !S.light; applyLight(); save(); });
 $('rst').addEventListener('click', resetTrip);
+$('gear').addEventListener('click', () => {
+  const on = !document.body.classList.contains('opts');
+  document.body.classList.toggle('opts', on);
+  $('gear').setAttribute('aria-expanded', on);
+});
 
 /* iOS grants the screen wake lock only after a tap */
 addEventListener('pointerdown', () => { if (!wakeLock) wake(); }, { passive: true });
