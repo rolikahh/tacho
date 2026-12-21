@@ -343,14 +343,18 @@ function build() {
 
 /* ---------- destination instrument (DME-style, landscape only) ---------- */
 const nsvg = $('n');
-const NAV = { limo: { max: 500, rows: [240, 290], fy: 138, ny: 127 }, kaefer: { max: 500, rows: [244, 294], fy: 138, ny: 127 }, bike: { max: 100, rows: [302, 352], fy: 234, ny: 392 } };
-const NAVTK = [0, .5, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300, 400, 500];
-const NAVLB = [0, 1, 2, 5, 10, 20, 50, 100, 200, 500];
-let nrefs = {}, mx = 0, mv = 0, airShown = 0, roadShown = 0;
-const navAng = (s, d) => {
-  const m = NAV[S.k].max, f = Math.log10(1 + Math.min(Math.max(d, 0), m * 1.03)) / Math.log10(1 + m);
-  return s.a0 + (s.a1 - s.a0) * f;
-};
+const NAV = { limo: { rows: [240, 290], fy: 138, ny: 127 }, kaefer: { rows: [244, 294], fy: 138, ny: 127 }, bike: { rows: [302, 352], fy: 234, ny: 392 } };
+let nrefs = {}, mx = 0, mv = 0, airShown = 0, roadShown = 0, navSc = { max: 10, step: 2 };
+/* linear scale running from 0 to the full distance measured when the destination was set,
+   rounded up to a round end value with at most 8 labelled steps */
+function navScale() {
+  const tot = Math.max(.05, (S.dest && (S.dest.total ?? S.dest.prov)) || 10);
+  let step = 1e5;
+  outer: for (let e = -2; e < 5; e++) for (const m of [1, 2, 2.5, 5]) { const st = m * 10 ** e; if (Math.ceil(tot / st - 1e-9) <= 8) { step = st; break outer; } }
+  return { max: Math.max(step, Math.ceil(tot / step - 1e-9) * step), step };
+}
+const navAng = (s, d) => s.a0 + (s.a1 - s.a0) * Math.min(Math.max(d, 0), navSc.max * 1.03) / navSc.max;
+const fmtKm = v => (+v.toFixed(2)).toLocaleString('de-DE');
 function buildNav() {
   const s = STY[S.k], nv = NAV[S.k], fr = s.fr;
   let o = shell(s), sc = '';
@@ -359,16 +363,18 @@ function buildNav() {
     const r = fr - 9, [x1, y1] = P(r, s.a0), [x2, y2] = P(r, s.a1);
     sc += `<path class="tk" d="M${x1} ${y1}A${r} ${r} 0 1 1 ${x2} ${y2}" fill="none" stroke-width="${s.arcW || 1.6}"/>`;
   }
-  NAVTK.filter(v => v <= nv.max).forEach(v => {
-    const a = navAng(s, v), t = NAVLB.includes(v) ? 0 : (v >= 1 && (v < 10 || v % 10 === 0)) ? 1 : 2;
+  navSc = navScale();
+  const n = Math.round(navSc.max / navSc.step);
+  for (let i = 0; i <= n * 4; i++) {
+    const a = navAng(s, i * navSc.step / 4), t = i % 4 === 0 ? 0 : i % 2 === 0 ? 1 : 2;
     const [x1, y1] = P(fr - 8, a), [x2, y2] = P(fr - 8 - s.tl[t], a);
     sc += `<line class="tk" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${s.tw[t]}"/>`;
-  });
-  const fs = s.fs * .8;
-  NAVLB.filter(v => v <= nv.max).forEach(v => {
-    const [x, y] = P(s.lr + 4, navAng(s, v));
-    sc += `<text class="nm" x="${x}" y="${(+y + fs * .36).toFixed(2)}" text-anchor="middle" font-size="${fs}" font-family="${s.font}" font-weight="${s.fw}">${v}</text>`;
-  });
+  }
+  const fs = s.fs * (n > 6 ? .72 : .8);
+  for (let i = 0; i <= n; i++) {
+    const [x, y] = P(s.lr + 4, navAng(s, i * navSc.step));
+    sc += `<text class="nm" x="${x}" y="${(+y + fs * .36).toFixed(2)}" text-anchor="middle" font-size="${fs}" font-family="${s.font}" font-weight="${s.fw}">${fmtKm(i * navSc.step)}</text>`;
+  }
   const [y1, y2] = nv.rows, lab = (y, t) => `<text class="nm" x="200" y="${y - 7}" text-anchor="middle" font-size="13" letter-spacing="1.5" font-family="${s.font}" font-weight="600">${t}</text>`;
   sc += lab(y1, 'LUFTLINIE km') + lab(y2, 'STRECKE km');
   sc += `<text class="nm" id="nName" x="200" y="${nv.ny}" text-anchor="middle" font-size="16" font-family="${s.font}" font-weight="500"></text>`;
@@ -428,6 +434,7 @@ function routeTick() {
       if (dest !== S.dest) return;
       if (j.code !== 'Ok' || !j.routes || !j.routes.length) throw 0;
       road = { km: j.routes[0].distance / 1000, odo: odoAll, t: Date.now(), prof };
+      if (S.dest.total == null) { S.dest.total = road.km; save(); buildNav(); }
       routeFrom = from; routeNext = Date.now() + 30000;
     })
     .catch(() => { if (road && Date.now() - road.t > 300000) road = null; routeNext = Date.now() + 60000; })
@@ -737,11 +744,11 @@ $('zfrm').addEventListener('submit', async e => {
 });
 $('zok').addEventListener('click', () => {
   if (!pend) return;
-  S.dest = { lat: pend.lat, lon: pend.lon, name: pend.name };
-  routeReset(); navName(true); save(); closeZiel();
+  S.dest = { lat: pend.lat, lon: pend.lon, name: pend.name, total: null, prov: prevFix ? dist(prevFix, pend) : null };
+  routeReset(); buildNav(); save(); closeZiel();
 });
 $('zdel').addEventListener('click', () => {
-  S.dest = null; routeReset(); navName(true); save(); closeZiel();
+  S.dest = null; routeReset(); buildNav(); save(); closeZiel();
 });
 
 document.addEventListener('visibilitychange', () => {
