@@ -19,17 +19,17 @@
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Barlow Semi Condensed',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background-color .4s}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;position:fixed;inset:0;width:100%;background:var(--bg);color:var(--ink);font:16px/1.45 'Barlow Semi Condensed',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background-color .4s}
 body[data-s=limo]{--bg:#121211;--glow:#2b2a27;--ink:#ece8dc;--mut:#a5a094;--btn:#272624;--bink:#ece8dc;--line:#3b3a36;--acc:#ff5a1f;--accink:#160700}
 body[data-s=kaefer]{color-scheme:light;--bg:#dc9e28;--glow:#f2c867;--ink:#1b170f;--mut:#4b3b1b;--btn:#1b170f;--bink:#f6e8c4;--line:#a8771a;--acc:#8c1d10;--accink:#fff3e0}
 body[data-s=bike]{--bg:#163e6c;--glow:#2d66a3;--ink:#f1f4f8;--mut:#b5c5da;--btn:#0c2645;--bink:#f1f4f8;--line:#33639a;--acc:#ff4a3a;--accink:#200300}
 body::after{content:"";position:fixed;inset:0;background:#00030a;opacity:0;pointer-events:none;transition:opacity .5s;z-index:0}
 body.night::after{opacity:.62}
-.app{position:relative;min-height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;
-  padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+.app{position:relative;height:100dvh;touch-action:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;
+  padding:max(12px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
   background:radial-gradient(circle at 50% 44%,var(--glow),transparent 60%)}
-header,.ctl{position:relative;z-index:1}
+header,.ctl{position:relative;z-index:1;padding-inline:12px}
 header{display:flex;justify-content:flex-end;min-height:44px}
 #gear{width:44px;height:44px;padding:0;display:grid;place-items:center;background:transparent;color:var(--mut);border-radius:50%}
 #gear svg{transition:transform .35s}
@@ -39,19 +39,15 @@ header{display:flex;justify-content:flex-end;min-height:44px}
 .pick .seg{width:100%}.pick .seg button{flex:1}
 .sub{margin:0;color:var(--mut);font-size:15px}
 body:not(.opts) .ctl{display:none}
-@media not all and (orientation:landscape) and (max-height:560px){
-  body:not(.opts) .gw{width:min(94vw,74vh,620px)}
-  body[data-s=bike] .gw,body[data-s=bike]:not(.opts) .gw{width:min(100vw - 8px,640px)}
-}
 .seg{display:flex;background:var(--btn);border-radius:12px;padding:3px;gap:2px}
 .seg button{background:transparent;color:var(--bink);opacity:.7}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--accink);opacity:1}
 button{font:600 16px/1 'Barlow Semi Condensed',system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--btn);color:var(--bink);cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button[aria-pressed=true].tog{background:var(--acc);color:var(--accink)}
-main{position:relative;z-index:1;display:grid;place-items:center;align-content:center;gap:6px}
-.gw{position:relative;width:min(94vw,60vh,620px);aspect-ratio:1}
-body[data-s=bike] .gw{aspect-ratio:352/466}
+main{position:relative;z-index:1;display:grid;place-items:center;align-content:center;gap:6px;container-type:size;min-height:0}
+.gw{position:relative;width:min(100cqw - 16px,100cqh - 30px,640px);aspect-ratio:1}
+body[data-s=bike] .gw{aspect-ratio:352/466;width:min(100cqw,(100cqh - 30px) * .755,640px)}
 .gauges{display:flex;gap:clamp(10px,3vw,44px);align-items:center;justify-content:center;width:100%}
 .gw svg{position:relative;display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
 .gw svg .tk{stroke:var(--tick)}
@@ -93,8 +89,8 @@ dialog .att a{color:#ffb38f}
   header,.note,#set,.ctl .pick{display:none}
   body:not(.opts) .ctl{display:grid}
   .gw.nav{display:block}
-  .gw{width:min(calc(100dvh - 118px),45vw)}
-  body[data-s=bike] .gw{width:min(calc((100dvh - 118px) * .755),42vw)}
+  .gw{width:min((100cqw - 40px) / 2,100cqh - 26px)}
+  body[data-s=bike] .gw{width:min((100cqw - 40px) / 2,(100cqh - 26px) * .755)}
   #st{font-size:13px;min-height:18px}
   .ctl{max-width:none;grid-template-columns:1fr 1fr;gap:8px}
   .ctl .row{flex-wrap:nowrap}
