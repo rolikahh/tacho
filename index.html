@@ -186,7 +186,7 @@ const STY = {
     sub: 'Limousine, Stil W124', max: 260, a0: -130, a1: 130, minor: 5, mid: 10, lab: 20, zero: false,
     fr: 182, bezel: 'rim', face: ['#1b1b1b', '#060606'], num: '#ede9dd', night: '#ffc97e', glow: true,
     font: 'Barlow Semi Condensed', fw: 600, fs: 24, lr: 140, tl: [17, 10, 6], tw: [3.4, 2.2, 1.3],
-    needle: '#ff5a1f', nw: 3.6, tail: 30, hub: 19, uy: 150, hood: true, ky: 342,
+    needle: '#ff5a1f', nw: 3.6, tail: 30, hub: 19, uy: 150, hood: true, ky: 342, gy: 317,
     tot: { y: 240, int: 6, dec: 0 }, trip: { y: 278, int: 3, dec: 1 },
     decBg: '#ece8dc', decFg: '#111', frame: '#000', fstroke: '#2e2e2e',
     flutter: .22, spring: [7, .62],
@@ -196,7 +196,7 @@ const STY = {
     sub: 'Rundinstrument, Käfer-Stil', max: 150, a0: -135, a1: 135, minor: 5, mid: 10, lab: 20, zero: false,
     fr: 182, bezel: 'chrome', face: ['#1e1e1c', '#0b0b0a'], num: '#f2eee1', night: '#cdf2bd', glow: true,
     font: 'Oswald', fw: 500, fs: 24, lr: 138, tl: [16, 11, 6], tw: [3, 2, 1.2], arc: true,
-    needle: '#f2eee1', nw: 4.2, tail: 26, hub: 17, uy: 166, lamps: true, ky: 344,
+    needle: '#f2eee1', nw: 4.2, tail: 26, hub: 17, uy: 166, lamps: true, ky: 344, gy: 321,
     tot: { y: 246, int: 5, dec: 1 }, trip: { y: 284, int: 3, dec: 1 },
     decBg: '#f2eee1', decFg: '#111', frame: '#000', fstroke: '#555',
     flutter: .9, spring: [5, .48],
@@ -206,7 +206,7 @@ const STY = {
     sub: 'Fahrradtacho, Stil VDO der 80er', max: 40, a0: -135, a1: 135, minor: 1, mid: 5, lab: 10, zero: true,
     shape: 'box', vb: '0 0 400 476', fr: 152, face: ['#161616', '#0a0a0a'], num: '#f4f2ec', night: '#fff3cf', glow: true,
     tick: '#f2d81c', arcW: 3.2, font: 'Varela Round', fw: 400, fs: 34, lr: 97, tl: [16, 14, 11], tw: [8, 3.6, 2.4], arc: true,
-    needle: '#f04a26', nw: 4.6, tail: 0, hub: 22, hubFill: '#f04a26', uy: 306, kx: 368, ky: 360,
+    needle: '#f04a26', nw: 4.6, tail: 0, hub: 22, hubFill: '#f04a26', uy: 306, kx: 368, ky: 360, gy: 391,
     tot: { y: 320, int: 4, dec: 1 }, trip: { y: 358, int: 3, dec: 2 }, dw: 18, dgap: 6, sep: true,
     decBg: '#f4f1ea', decFg: '#c81d15', tripDecBg: '#f2d81c', tripDecFg: '#111', frame: '#000', fstroke: '#3a3a3a',
     flutter: .35, spring: [8, .65],
@@ -218,7 +218,7 @@ const LAMPS = [['#45e07a', -38], ['#3f86ff', -13], ['#ff3b30', 13], ['#45e07a', 
 /* ---------- state ---------- */
 let S = { k: 'limo', light: false, mode: 'sim', c: {} };
 let refs = {}, nx = 0, nv = 0;
-let heading = null, headRef = null, gpsV = 0, lastFix = 0, prevFix = null, watchId = null, wakeLock = null, resetAnim = null;
+let lastAcc = 999, heading = null, headRef = null, gpsV = 0, lastFix = 0, prevFix = null, watchId = null, wakeLock = null, resetAnim = null;
 
 const P = (r, a) => { a *= Math.PI / 180; return [(200 + r * Math.sin(a)).toFixed(2), (200 - r * Math.cos(a)).toFixed(2)]; };
 
@@ -327,6 +327,13 @@ function build() {
   /* odometers */
   o += counter('tot', s.tot.y, s.tot.int, s.tot.dec, s) + counter('trip', s.trip.y, s.trip.int, s.trip.dec, s);
 
+  /* GPS signal lamp below the trip counter */
+  const gx = 190, gy = s.gy;
+  o += `<circle cx="${gx}" cy="${gy}" r="6.6" fill="#050505" stroke="#555" stroke-width="1"/>`
+    + `<circle id="gpsH" cx="${gx}" cy="${gy}" r="10" opacity=".28"/><circle id="gpsC" cx="${gx}" cy="${gy}" r="5"/>`
+    + `<circle cx="${gx - 1.5}" cy="${gy - 1.6}" r="4.2" fill="url(#lampOn)"/>`
+    + `<text class="nm" x="${gx + 10}" y="${gy + 3.7}" font-size="10.5" font-family="Barlow Semi Condensed" font-weight="600" letter-spacing=".6">GPS</text>`;
+
   o += needle(s, fr - 13, 'ndl');
 
   o += glass(s);
@@ -342,7 +349,7 @@ function build() {
   refs = {
     ndl: $('ndl'), nsh: $('ndlsh'), knob: $('knob'),
     tot: [...svg.querySelectorAll('.wh-tot')], trip: [...svg.querySelectorAll('.wh-trip')],
-    lamps: s.lamps ? [0, 1, 2, 3].map(i => $('lamp' + i)) : null, last: {}
+    lamps: s.lamps ? [0, 1, 2, 3].map(i => $('lamp' + i)) : null, last: {}, gpsC: $('gpsC'), gpsH: $('gpsH'), gpsS: null
   };
   refs.knob.addEventListener('click', resetTrip);
   refs.knob.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetTrip(); } });
@@ -540,6 +547,10 @@ function frame(t) {
     refs.lamps[2].setAttribute('opacity', on); refs.lamps[3].setAttribute('opacity', on);
   }
 
+  /* GPS lamp: green good, orange weak, red no signal */
+  const age = performance.now() - lastFix, gs = !lastFix || age > 6000 ? '#ff2a1f' : (lastAcc > 20 || age > 3000) ? '#ff9a1a' : '#3ee06e';
+  if (refs.gpsS !== gs) { refs.gpsS = gs; refs.gpsC.setAttribute('fill', gs); refs.gpsH.setAttribute('fill', gs); }
+
   navFrame(dt);
 
   if (t - lastSave > 3000) { lastSave = t; save(); }
@@ -566,7 +577,7 @@ function onFix(p) {
   if (!headRef || dist(headRef, prevFix) > .015) headRef = { lat: prevFix.lat, lon: prevFix.lon };
   if (v == null) v = 0;
   gpsV = v < 2.5 ? 0 : v;
-  lastFix = performance.now();
+  lastFix = performance.now(); lastAcc = c.accuracy;
   status(`GPS aktiv · Genauigkeit ±${Math.round(c.accuracy)} m · ${Math.round(gpsV)} km/h`);
 }
 function onErr(e) {
