@@ -40,12 +40,18 @@ main{position:relative;z-index:1;display:grid;place-items:center;align-content:c
 body[data-s=bike] .gw{aspect-ratio:4/5;width:min(80vw,54vh,500px)}
 body[data-s=bike] .gw::before{content:"";position:absolute;left:-60vw;right:-60vw;top:89%;height:7.5%;border-radius:99px;
   background:linear-gradient(#7d848c,#f4f6f8 30%,#b9c0c7 55%,#5f666e 85%,#9aa1a8);box-shadow:0 10px 18px rgba(0,0,0,.35)}
-#g{position:relative;display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
-#g .tk{stroke:var(--tick)}
-#g .nm{fill:var(--num)}
-#g.night .scale,#g.night .nd{filter:url(#glow)}
-#g .tint{opacity:0;transition:opacity .5s}
-#g.night .tint{opacity:1}
+.gauges{display:flex;gap:clamp(10px,3vw,44px);align-items:center;justify-content:center;width:100%}
+.gw svg{position:relative;display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
+.gw svg .tk{stroke:var(--tick)}
+.gw svg .nm{fill:var(--num)}
+.gw svg.night .scale,.gw svg.night .nd{filter:url(#glow)}
+.gw svg .tint{opacity:0;transition:opacity .5s}
+.gw svg.night .tint{opacity:1}
+.gw.nav{display:none}
+#n{cursor:pointer}
+#n:focus-visible{outline:3px solid var(--acc);outline-offset:6px;border-radius:12px}
+#flag{transition:transform .6s cubic-bezier(.5,1.6,.5,1)}
+body[data-s=bike] .gw.nav::before{display:none}
 #knob{cursor:pointer;transition:transform .12s}
 #knob.press{transform:translateY(3px)}
 #st{margin:0;color:var(--mut);font-size:15px;text-align:center;min-height:22px}
@@ -60,14 +66,27 @@ dialog p{margin:0 0 12px;color:#b5b0a5;font-size:15px}
 dialog label{display:block;font-size:15px;margin-bottom:4px}
 dialog input{width:100%;font:600 20px 'Barlow Semi Condensed',sans-serif;padding:10px 12px;border-radius:10px;border:1px solid #444;background:#0f0f0e;color:#fff;margin-bottom:14px}
 dialog .row button{background:#2c2b28;color:#ece8dc}
-dialog .row button.pri{background:#ff5a1f;color:#160700}
+dialog .row button.pri,dialog .srch .pri{background:#ff5a1f;color:#160700}
+dialog button:disabled{opacity:.4}
+dialog.big{width:min(96vw,760px);max-width:none;max-height:94dvh;overflow:auto;padding:16px}
+.srch{display:flex;gap:8px;margin-bottom:8px}
+.srch input{flex:1;margin:0;font-size:17px}
+#zres{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px;font-size:15px;color:#b5b0a5}
+#zres button{width:100%;text-align:left;font:500 15px/1.3 'Barlow Semi Condensed',sans-serif;padding:10px 12px;background:#2c2b28;color:#ece8dc;height:auto}
+#map{height:min(46dvh,340px);border-radius:12px;background:#2a2926;margin-bottom:8px;color:#b5b0a5;display:grid;place-items:center}
+dialog .att{font-size:13px;margin:0 0 6px}
+dialog .att a{color:#ffb38f}
+#zsel{color:#ece8dc;font-weight:600;margin-bottom:10px}
 @media (orientation:landscape) and (max-height:560px){
-  .app{grid-template-columns:minmax(0,1fr) minmax(250px,330px);grid-template-rows:auto minmax(0,1fr);column-gap:20px}
-  main{grid-row:1/3;grid-column:1}
-  header{grid-column:2}
-  .ctl{grid-column:2;align-content:end}
-  .gw{width:min(88vh,56vw)}
-  h1{font-size:26px}
+  .app{grid-template-rows:minmax(0,1fr) auto;gap:6px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  header,.note,#set{display:none}
+  .gw.nav{display:block}
+  .gw{width:min(calc(100dvh - 118px),45vw)}
+  body[data-s=bike] .gw{width:min(calc((100dvh - 118px) * .84),40vw)}
+  #st{font-size:13px;min-height:18px}
+  .ctl{max-width:none;grid-template-columns:1fr 1fr;gap:8px}
+  .ctl .row{flex-wrap:nowrap}
+  .ctl button{min-height:40px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -87,12 +106,16 @@ dialog .row button.pri{background:#ff5a1f;color:#160700}
   </header>
 
   <main>
-    <div class="gw"><svg id="g" viewBox="0 0 400 400" role="img" aria-label="Tachometer"></svg></div>
+    <div class="gauges">
+      <div class="gw"><svg id="g" viewBox="0 0 400 400" role="img" aria-label="Tachometer"></svg></div>
+      <div class="gw nav"><svg id="n" viewBox="0 0 400 400" role="button" tabindex="0" aria-label="Zielinstrument mit Luftlinie und Strecke zum Ziel, antippen zum Ziel wählen"></svg></div>
+    </div>
     <p id="st" aria-live="polite">Warte auf GPS-Signal …</p>
   </main>
 
   <section class="ctl">
     <div class="row">
+      <button id="zbtn">Ziel</button>
       <button id="lit" class="tog" aria-pressed="false">Licht</button>
     </div>
     <div class="row">
@@ -100,7 +123,7 @@ dialog .row button.pri{background:#ff5a1f;color:#160700}
       <button id="set">Gesamt-km</button>
       <button id="fs">Vollbild</button>
     </div>
-    <p class="note">Startstände der Zähler sind Beispielwerte. Antippen des Knopfs am Tacho stellt den Tageszähler zurück.</p>
+    <p class="note">Startstände der Zähler sind Beispielwerte. Antippen des Knopfs am Tacho stellt den Tageszähler zurück. Im Querformat erscheint neben dem Tacho das Ziel-Instrument.</p>
   </section>
 </div>
 
@@ -115,6 +138,24 @@ dialog .row button.pri{background:#ff5a1f;color:#160700}
       <button type="submit" class="pri">Übernehmen</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="zdlg" class="big">
+  <h2>Ziel</h2>
+  <p id="zcur">Noch kein Ziel gesetzt.</p>
+  <form id="zfrm" class="srch">
+    <input id="zq" type="search" placeholder="Adresse oder Ort" autocomplete="off" enterkeyhint="search" aria-label="Adresse oder Ort">
+    <button class="pri" type="submit">Suchen</button>
+  </form>
+  <ul id="zres"></ul>
+  <div id="map"></div>
+  <p class="att">Oder einen Punkt auf der Karte antippen. Suche, Karte und Routen: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende.</p>
+  <p id="zsel">Noch nichts ausgewählt.</p>
+  <div class="row">
+    <button type="button" id="zdel">Ziel löschen</button>
+    <button type="button" id="zclose">Schließen</button>
+    <button type="button" id="zok" class="pri" disabled>Ziel übernehmen</button>
+  </div>
 </dialog>
 
 <script>
@@ -160,7 +201,7 @@ const LAMPS = [['#45e07a', -38], ['#3f86ff', -13], ['#ff3b30', 13], ['#45e07a', 
 /* ---------- state ---------- */
 let S = { k: 'limo', light: false, mode: 'sim', c: {} };
 let refs = {}, nx = 0, nv = 0;
-let gpsV = 0, lastFix = 0, prevFix = null, watchId = null, wakeLock = null, resetAnim = null;
+let heading = null, headRef = null, gpsV = 0, lastFix = 0, prevFix = null, watchId = null, wakeLock = null, resetAnim = null;
 
 const P = (r, a) => { a *= Math.PI / 180; return [(200 + r * Math.sin(a)).toFixed(2), (200 - r * Math.cos(a)).toFixed(2)]; };
 
@@ -181,9 +222,8 @@ function counter(key, y, nInt, nDec, s) {
   return o + '</g>';
 }
 
-function build() {
-  const s = STY[S.k], fr = s.fr, ang = v => s.a0 + (s.a1 - s.a0) * v / s.max;
-  s.k = S.k;
+function shell(s) {
+  const fr = s.fr;
   let o = `<defs>
 <radialGradient id="face" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="${s.face[0]}"/><stop offset="1" stop-color="${s.face[1]}"/></radialGradient>
 <linearGradient id="chr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdfdfd"/><stop offset=".22" stop-color="#9198a0"/><stop offset=".48" stop-color="#f3f5f6"/><stop offset=".74" stop-color="#5f656b"/><stop offset="1" stop-color="#e4e7ea"/></linearGradient>
@@ -215,6 +255,33 @@ function build() {
   if (s.shape !== 'box') o += `<circle cx="200" cy="200" r="${fr}" fill="url(#face)"/>${s.glow ? '' : `<circle class="tint" cx="200" cy="200" r="${fr}" fill="url(#tint)"/>`}`;
   if (!s.shape) o += `<circle cx="200" cy="200" r="${fr}" fill="url(#vig)"/>`;
 
+  return o;
+}
+
+function needle(s, L, id) {
+  const w = s.nw, t = s.tail;
+  const pts = `${200 - w * .32},${200 - L} ${200 + w * .32},${200 - L} ${200 + w},${200 + t} ${200 - w},${200 + t}`;
+  let o = `<g id="${id}sh" opacity=".38"><polygon points="${pts}" fill="#000"/></g>`;
+  o += `<g id="${id}" class="nd"><polygon points="${pts}" fill="${s.needle}"/></g>`;
+  o += s.hubFill ? `<circle cx="200" cy="200" r="${s.hub}" fill="${s.hubFill}"/><circle cx="196" cy="195" r="${s.hub * .6}" fill="#fff" opacity=".12"/><circle cx="200" cy="200" r="1.6" fill="#3a0d04"/>`
+    : `<circle cx="200" cy="200" r="${s.hub}" fill="url(#hub)"/><circle cx="200" cy="200" r="${s.hub}" fill="none" stroke="#000" stroke-width="1.5"/>`;
+
+  return o;
+}
+
+function glass(s) {
+  let o = '';
+  o += `<g clip-path="url(#fc)" pointer-events="none">${s.hood ? '<rect width="400" height="400" fill="url(#hood)"/>' : ''}`
+    + `<rect y="0" width="400" height="${s.shape ? 476 : 400}" fill="url(#glass)"/>${s.shape ? '<path d="M52 44q60-14 120-2t176-4v38q-80 10-150-2t-146 6z" fill="#fff" opacity=".07"/>' : ''}<ellipse cx="300" cy="320" rx="70" ry="22" transform="rotate(-40 300 320)" fill="#fff" opacity=".04"/></g>`;
+
+  return o;
+}
+
+function build() {
+  const s = STY[S.k], fr = s.fr, ang = v => s.a0 + (s.a1 - s.a0) * v / s.max;
+  s.k = S.k;
+  let o = shell(s);
+
   /* scale */
   let sc = '';
   if (s.arc) {
@@ -243,17 +310,9 @@ function build() {
   /* odometers */
   o += counter('tot', s.tot.y, s.tot.int, s.tot.dec, s) + counter('trip', s.trip.y, s.trip.int, s.trip.dec, s);
 
-  /* needle */
-  const L = fr - 13, w = s.nw, t = s.tail;
-  const pts = `${200 - w * .32},${200 - L} ${200 + w * .32},${200 - L} ${200 + w},${200 + t} ${200 - w},${200 + t}`;
-  o += `<g id="nsh" opacity=".38"><polygon points="${pts}" fill="#000"/></g>`;
-  o += `<g id="ndl" class="nd"><polygon points="${pts}" fill="${s.needle}"/></g>`;
-  o += s.hubFill ? `<circle cx="200" cy="200" r="${s.hub}" fill="${s.hubFill}"/><circle cx="196" cy="195" r="${s.hub * .6}" fill="#fff" opacity=".12"/><circle cx="200" cy="200" r="1.6" fill="#3a0d04"/>`
-    : `<circle cx="200" cy="200" r="${s.hub}" fill="url(#hub)"/><circle cx="200" cy="200" r="${s.hub}" fill="none" stroke="#000" stroke-width="1.5"/>`;
+  o += needle(s, fr - 13, 'ndl');
 
-  /* glass, hood shadow */
-  o += `<g clip-path="url(#fc)" pointer-events="none">${s.hood ? '<rect width="400" height="400" fill="url(#hood)"/>' : ''}`
-    + `<rect y="0" width="400" height="${s.shape ? 476 : 400}" fill="url(#glass)"/>${s.shape ? '<path d="M52 44q60-14 120-2t176-4v38q-80 10-150-2t-146 6z" fill="#fff" opacity=".07"/>' : ''}<ellipse cx="300" cy="320" rx="70" ry="22" transform="rotate(-40 300 320)" fill="#fff" opacity=".04"/></g>`;
+  o += glass(s);
 
   /* reset knob (protrudes through the glass) */
   const kx = s.kx || 200, ky = s.ky;
@@ -264,13 +323,132 @@ function build() {
   svg.setAttribute('viewBox', s.vb || '0 0 400 400');
   svg.innerHTML = o;
   refs = {
-    ndl: $('ndl'), nsh: $('nsh'), knob: $('knob'),
+    ndl: $('ndl'), nsh: $('ndlsh'), knob: $('knob'),
     tot: [...svg.querySelectorAll('.wh-tot')], trip: [...svg.querySelectorAll('.wh-trip')],
     lamps: s.lamps ? [0, 1, 2, 3].map(i => $('lamp' + i)) : null, last: {}
   };
   refs.knob.addEventListener('click', resetTrip);
   refs.knob.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resetTrip(); } });
-  applyLight();
+}
+
+
+/* ---------- destination instrument (DME-style, landscape only) ---------- */
+const nsvg = $('n');
+const NAV = { limo: { max: 500, rows: [240, 290], fy: 138, ny: 127 }, kaefer: { max: 500, rows: [244, 294], fy: 138, ny: 127 }, bike: { max: 100, rows: [302, 352], fy: 234, ny: 392 } };
+const NAVTK = [0, .5, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300, 400, 500];
+const NAVLB = [0, 1, 2, 5, 10, 20, 50, 100, 200, 500];
+let nrefs = {}, mx = 0, mv = 0, airShown = 0, roadShown = 0;
+const navAng = (s, d) => {
+  const m = NAV[S.k].max, f = Math.log10(1 + Math.min(Math.max(d, 0), m * 1.03)) / Math.log10(1 + m);
+  return s.a0 + (s.a1 - s.a0) * f;
+};
+function buildNav() {
+  const s = STY[S.k], nv = NAV[S.k], fr = s.fr;
+  let o = shell(s), sc = '';
+  o += `<defs><pattern id="stripe" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#f4f1ea"/><rect width="4.5" height="9" fill="#d4211b"/></pattern></defs>`;
+  if (s.arc) {
+    const r = fr - 9, [x1, y1] = P(r, s.a0), [x2, y2] = P(r, s.a1);
+    sc += `<path class="tk" d="M${x1} ${y1}A${r} ${r} 0 1 1 ${x2} ${y2}" fill="none" stroke-width="${s.arcW || 1.6}"/>`;
+  }
+  NAVTK.filter(v => v <= nv.max).forEach(v => {
+    const a = navAng(s, v), t = NAVLB.includes(v) ? 0 : (v >= 1 && (v < 10 || v % 10 === 0)) ? 1 : 2;
+    const [x1, y1] = P(fr - 8, a), [x2, y2] = P(fr - 8 - s.tl[t], a);
+    sc += `<line class="tk" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${s.tw[t]}"/>`;
+  });
+  const fs = s.fs * .8;
+  NAVLB.filter(v => v <= nv.max).forEach(v => {
+    const [x, y] = P(s.lr + 4, navAng(s, v));
+    sc += `<text class="nm" x="${x}" y="${(+y + fs * .36).toFixed(2)}" text-anchor="middle" font-size="${fs}" font-family="${s.font}" font-weight="${s.fw}">${v}</text>`;
+  });
+  const [y1, y2] = nv.rows, lab = (y, t) => `<text class="nm" x="200" y="${y - 7}" text-anchor="middle" font-size="13" letter-spacing="1.5" font-family="${s.font}" font-weight="600">${t}</text>`;
+  sc += lab(y1, 'LUFTLINIE km') + lab(y2, 'STRECKE km');
+  sc += `<text class="nm" id="nName" x="200" y="${nv.ny}" text-anchor="middle" font-size="16" font-family="${s.font}" font-weight="500"></text>`;
+  o += `<g class="scale">${sc}</g>`;
+
+  /* OFF flag in its window */
+  const fy = nv.fy;
+  o += `<rect x="172" y="${fy - 2}" width="56" height="22" rx="2" fill="#000" stroke="${s.fstroke}"/>`
+    + `<clipPath id="flagc"><rect x="174" y="${fy}" width="52" height="18"/></clipPath><g clip-path="url(#flagc)"><g id="flag">`
+    + `<rect x="174" y="${fy}" width="52" height="18" fill="url(#stripe)"/><rect x="186" y="${fy + 3}" width="28" height="12" fill="#f4f1ea"/>`
+    + `<text x="200" y="${fy + 13.2}" text-anchor="middle" font-size="11.5" font-weight="700" font-family="Barlow Semi Condensed" fill="#111">OFF</text></g></g>`;
+
+  /* drums + small bearing arrow beside the air distance */
+  o += counter('air', y1, 4, 1, s) + counter('road', y2, 4, 1, s);
+  const w = s.dw || 15, W = 5 * w + 4 * (s.dgap || 1.6), ax = 200 - W / 2 - 21, ay = y1 + 10.5;
+  o += `<g id="nArr"><circle class="tk" cx="${ax}" cy="${ay}" r="9.5" fill="none" stroke-width="1.2"/>`
+    + `<g id="nArrP"><path class="nm" d="M${ax} ${ay - 7.5}l4.2 11-4.2-2.6-4.2 2.6z"/></g></g>`;
+
+  o += needle(s, fr - 16, 'nn') + glass(s);
+  nsvg.setAttribute('viewBox', s.vb || '0 0 400 400');
+  nsvg.innerHTML = o;
+  nrefs = {
+    ndl: $('nn'), nsh: $('nnsh'), flag: $('flag'), arr: $('nArr'), arrP: $('nArrP'), name: $('nName'), ax, ay,
+    air: [...nsvg.querySelectorAll('.wh-air')], road: [...nsvg.querySelectorAll('.wh-road')], last: {}
+  };
+  navName(true);
+}
+function navName(force) {
+  if (!nrefs.name) return;
+  const air = airKm();
+  let t = !S.dest ? 'Kein Ziel – antippen' : air != null && air < .03 ? 'Ziel erreicht' : S.dest.name;
+  if (t.length > 24) t = t.slice(0, 23) + '…';
+  if (force || nrefs.name.textContent !== t) nrefs.name.textContent = t;
+}
+
+/* geometry helpers ({lat, lon} objects, km / degrees) */
+function dist(a, b) { return hav(a, { latitude: b.lat, longitude: b.lon }) / 1000; }
+function bearing(a, b) {
+  const r = Math.PI / 180, y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r);
+  const x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+const airKm = () => (S.dest && prevFix) ? dist(prevFix, S.dest) : null;
+
+/* road distance from the free OpenStreetMap routing service (car or bike profile) */
+let road = null, routeBusy = false, routeNext = 0, routeFrom = null, odoAll = 0;
+const LQ = matchMedia('(orientation: landscape) and (max-height: 560px)');
+function routeReset() { road = null; routeNext = 0; routeFrom = null; }
+function routeTick() {
+  if (!S.dest || !prevFix || !LQ.matches || routeBusy || Date.now() < routeNext || document.hidden) return;
+  if (road && routeFrom && dist(routeFrom, prevFix) < .1) return;
+  const from = { lat: prevFix.lat, lon: prevFix.lon }, dest = S.dest, prof = S.k === 'bike' ? 'routed-bike' : 'routed-car';
+  routeBusy = true;
+  fetch(`https://routing.openstreetmap.de/${prof}/route/v1/driving/${from.lon},${from.lat};${dest.lon},${dest.lat}?overview=false&alternatives=false&steps=false`)
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(j => {
+      if (dest !== S.dest) return;
+      if (j.code !== 'Ok' || !j.routes || !j.routes.length) throw 0;
+      road = { km: j.routes[0].distance / 1000, odo: odoAll, t: Date.now(), prof };
+      routeFrom = from; routeNext = Date.now() + 30000;
+    })
+    .catch(() => { if (road && Date.now() - road.t > 300000) road = null; routeNext = Date.now() + 60000; })
+    .finally(() => { routeBusy = false; });
+}
+setInterval(routeTick, 2000);
+
+function navFrame(dt) {
+  if (!LQ.matches || !nrefs.ndl) return;
+  const s = STY[S.k], air = airKm();
+  const roadNow = road && S.dest ? Math.max(air || 0, road.km - (odoAll - road.odo)) : null;
+  const k = Math.min(1, dt * 2.5);
+  airShown += ((air ?? 0) - airShown) * k;
+  roadShown += ((roadNow ?? 0) - roadShown) * k;
+  drawWheels('air', wheels(Math.min(airShown, 9999.9) * 10, 5), nrefs);
+  drawWheels('road', wheels(Math.min(roadShown, 9999.9) * 10, 5), nrefs);
+  const tg = roadNow ?? air ?? 0;
+  mv += (16 * (tg - mx) - 2 * .8 * 4 * mv) * dt; mx += mv * dt;
+  if (mx < 0) { mx = 0; mv = 0; }
+  const a = navAng(s, mx).toFixed(2);
+  nrefs.ndl.setAttribute('transform', `rotate(${a} 200 200)`);
+  nrefs.nsh.setAttribute('transform', `translate(3 4) rotate(${a} 200 200)`);
+  const off = !S.dest || roadNow == null;
+  if (nrefs.off !== off) { nrefs.off = off; nrefs.flag.style.transform = off ? 'translateX(0px)' : 'translateX(-60px)'; }
+  if (air != null) {
+    const b = bearing(prevFix, S.dest), rel = heading != null ? b - heading : b;
+    nrefs.arrP.setAttribute('transform', `rotate(${rel.toFixed(1)} ${nrefs.ax} ${nrefs.ay})`);
+    nrefs.arr.setAttribute('opacity', heading != null ? .9 : .4);
+  } else nrefs.arr.setAttribute('opacity', .2);
+  navName();
 }
 
 /* odometer wheel positions, left to right; v in units of the last wheel */
@@ -284,11 +462,11 @@ function wheels(v, n) {
   }
   return r.reverse();
 }
-function drawWheels(key, pos) {
-  const els = refs[key], h = 21;
+function drawWheels(key, pos, R = refs) {
+  const els = R[key], h = 21;
   pos.forEach((p, i) => {
     const y = (-p * h).toFixed(2), id = key + i;
-    if (refs.last[id] !== y) { refs.last[id] = y; els[i].setAttribute('transform', `translate(0 ${y})`); }
+    if (R.last[id] !== y) { R.last[id] = y; els[i].setAttribute('transform', `translate(0 ${y})`); }
   });
 }
 
@@ -315,7 +493,7 @@ function frame(t) {
 
   /* distance */
   const d = target / 3600 * dt, cc = cur(), totMax = 10 ** s.tot.int, tripMax = 10 ** s.trip.int;
-  cc.t = (cc.t + d) % totMax; cc.r = (cc.r + d) % tripMax;
+  cc.t = (cc.t + d) % totMax; cc.r = (cc.r + d) % tripMax; odoAll += d;
 
   /* needle: damped spring (eddy-current drive) with a stop pin at 0 */
   const [w, z] = s.spring;
@@ -345,6 +523,8 @@ function frame(t) {
     refs.lamps[2].setAttribute('opacity', on); refs.lamps[3].setAttribute('opacity', on);
   }
 
+  navFrame(dt);
+
   if (t - lastSave > 3000) { lastSave = t; save(); }
   requestAnimationFrame(frame);
 }
@@ -364,6 +544,9 @@ function onFix(p) {
     if (dt > .5) v = hav(prevFix, c) / dt * 3.6;
   }
   prevFix = { t, lat: c.latitude, lon: c.longitude };
+  if (c.heading != null && !isNaN(c.heading) && c.speed > 1.2) heading = c.heading;
+  else if (headRef && c.accuracy < 25 && dist(headRef, prevFix) > .015) heading = bearing(headRef, prevFix);
+  if (!headRef || dist(headRef, prevFix) > .015) headRef = { lat: prevFix.lat, lon: prevFix.lon };
   if (v == null) v = 0;
   gpsV = v < 2.5 ? 0 : v;
   lastFix = performance.now();
@@ -400,14 +583,16 @@ function setStyle(k) {
   document.querySelectorAll('#sty button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
   $('sub').textContent = STY[k].sub;
   resetAnim = null;
-  build(); save();
+  build(); buildNav(); applyLight(); routeReset(); save();
 }
 function applyLight() {
   const s = STY[S.k];
   document.body.classList.toggle('night', S.light);
-  svg.classList.toggle('night', S.light);
-  svg.style.setProperty('--num', S.light && s.glow ? s.night : s.num);
-  svg.style.setProperty('--tick', s.tick || (S.light && s.glow ? s.night : s.num));
+  for (const el of [svg, nsvg]) {
+    el.classList.toggle('night', S.light);
+    el.style.setProperty('--num', S.light && s.glow ? s.night : s.num);
+    el.style.setProperty('--tick', s.tick || (S.light && s.glow ? s.night : s.num));
+  }
   $('lit').setAttribute('aria-pressed', S.light);
 }
 
@@ -446,6 +631,105 @@ $('frm').addEventListener('submit', e => {
   const s = STY[S.k], v = parseFloat(String($('totIn').value).replace(',', '.'));
   if (isFinite(v) && v >= 0 && v < 10 ** s.tot.int) { cur().t = v; refs.last = {}; save(); }
   dlg.close ? dlg.close() : dlg.removeAttribute('open');
+});
+
+
+/* ---------- destination dialog: Nominatim search + Leaflet/OSM map ---------- */
+const zdlg = $('zdlg');
+let mapObj = null, mapMk = null, meMk = null, pend = null, lastQ = 0;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';
+    document.head.append(l);
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';
+    sc.onload = res; sc.onerror = rej; document.head.append(sc);
+  });
+}
+function shortName(j) {
+  const a = j.address || {};
+  const street = [a.road || a.pedestrian || a.footway || a.path, a.house_number].filter(Boolean).join(' ');
+  const town = a.city || a.town || a.village || a.hamlet || a.municipality || '';
+  const n = j.name && j.name !== street ? j.name : '';
+  return [n, street, town].filter(Boolean).slice(0, 2).join(', ') || (j.display_name || '').split(',').slice(0, 2).join(',') || 'Ziel';
+}
+function zSel() {
+  $('zsel').textContent = pend ? `Auswahl: ${pend.name}` : 'Noch nichts ausgewählt.';
+  $('zok').disabled = !pend;
+}
+function showMk(lat, lon) {
+  if (!mapObj) return;
+  if (mapMk) mapMk.setLatLng([lat, lon]);
+  else mapMk = L.circleMarker([lat, lon], { radius: 9, color: '#111', weight: 2, fillColor: '#ff5a1f', fillOpacity: 1 }).addTo(mapObj);
+}
+function pick(lat, lon, name) {
+  pend = { lat, lon, name: name || `${lat.toFixed(5)}, ${lon.toFixed(5)}` };
+  showMk(lat, lon); zSel();
+  if (!name) {
+    const mine = pend;
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=de`)
+      .then(r => r.json()).then(j => { if (pend === mine && j && !j.error) { pend.name = shortName(j); zSel(); } }).catch(() => {});
+  }
+}
+async function openZiel() {
+  pend = null; zSel();
+  $('zcur').textContent = S.dest ? `Aktuelles Ziel: ${S.dest.name}` : 'Noch kein Ziel gesetzt.';
+  $('zdel').disabled = !S.dest;
+  if (zdlg.showModal) zdlg.showModal(); else zdlg.setAttribute('open', '');
+  try { await loadLeaflet(); }
+  catch (e) { $('map').textContent = 'Die Karte konnte nicht geladen werden. Besteht eine Internetverbindung?'; return; }
+  const here = prevFix ? [prevFix.lat, prevFix.lon] : null;
+  if (!mapObj) {
+    const c = S.dest ? [S.dest.lat, S.dest.lon] : here || [51.2, 10.4];
+    mapObj = L.map('map').setView(c, S.dest || here ? 13 : 6);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap-Mitwirkende' }).addTo(mapObj);
+    mapObj.on('click', e => pick(e.latlng.lat, e.latlng.lng, null));
+  }
+  if (here) { if (meMk) meMk.setLatLng(here); else meMk = L.circleMarker(here, { radius: 7, color: '#fff', weight: 2, fillColor: '#2a7fff', fillOpacity: 1 }).addTo(mapObj); }
+  if (S.dest) showMk(S.dest.lat, S.dest.lon);
+  setTimeout(() => mapObj.invalidateSize(), 60);
+}
+function closeZiel() { zdlg.close ? zdlg.close() : zdlg.removeAttribute('open'); }
+$('zbtn').addEventListener('click', openZiel);
+nsvg.addEventListener('click', openZiel);
+nsvg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openZiel(); } });
+$('zclose').addEventListener('click', closeZiel);
+$('zfrm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = $('zq').value.trim(), list = $('zres');
+  if (!q || Date.now() - lastQ < 1100) return;
+  lastQ = Date.now();
+  list.replaceChildren(Object.assign(document.createElement('li'), { textContent: 'Suche …' }));
+  let url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=de&q=${encodeURIComponent(q)}`;
+  if (prevFix) url += `&viewbox=${prevFix.lon - 1},${prevFix.lat + 1},${prevFix.lon + 1},${prevFix.lat - 1}`;
+  try {
+    const j = await (await fetch(url)).json();
+    list.replaceChildren();
+    if (!j.length) list.append(Object.assign(document.createElement('li'), { textContent: 'Nichts gefunden. Anders schreiben oder Punkt auf der Karte antippen.' }));
+    j.forEach(it => {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.textContent = it.display_name;
+      b.addEventListener('click', () => {
+        const lat = +it.lat, lon = +it.lon;
+        pick(lat, lon, shortName(it));
+        if (mapObj) mapObj.setView([lat, lon], 16);
+        list.replaceChildren();
+      });
+      li.append(b); list.append(li);
+    });
+  } catch (err) {
+    list.replaceChildren(Object.assign(document.createElement('li'), { textContent: 'Suche fehlgeschlagen. Besteht eine Internetverbindung?' }));
+  }
+});
+$('zok').addEventListener('click', () => {
+  if (!pend) return;
+  S.dest = { lat: pend.lat, lon: pend.lon, name: pend.name };
+  routeReset(); navName(true); save(); closeZiel();
+});
+$('zdel').addEventListener('click', () => {
+  S.dest = null; routeReset(); navName(true); save(); closeZiel();
 });
 
 document.addEventListener('visibilitychange', () => {
