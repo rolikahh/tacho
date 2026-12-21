@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mechanischer Tacho</title>
-<meta name="claude:search" content="Ein mechanischer Tachometer im Stil klassischer Rundinstrumente der 70er und 80er Jahre fürs Smartphone, mit Zeiger, rollenden Zählwerk-Walzen für Gesamt- und Tageskilometer und Rückstellknopf. Er misst die Geschwindigkeit per GPS oder lässt sich mit Gas- und Bremspedal simulieren. Drei Instrumente zur Wahl: Limousine, Käfer-Stil und Fahrradtacho bis 40 km/h im eckigen Kunststoffgehäuse mit gelber Skala, mit Instrumentenbeleuchtung für die Nacht.">
+<meta name="claude:search" content="Ein mechanischer Tachometer im Stil klassischer Rundinstrumente der 70er und 80er Jahre fürs Smartphone, mit Zeiger, rollenden Zählwerk-Walzen für Gesamt- und Tageskilometer und Rückstellknopf. Er misst die Geschwindigkeit per GPS. Drei Instrumente zur Wahl: Limousine, Käfer-Stil und Fahrradtacho bis 40 km/h im eckigen Kunststoffgehäuse mit gelber Skala, mit Instrumentenbeleuchtung für die Nacht.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -52,12 +52,6 @@ body[data-s=bike] .gw::before{content:"";position:absolute;left:-60vw;right:-60v
 .ctl{display:grid;gap:10px;width:100%;max-width:560px;margin:0 auto}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .row>*{flex:1 1 auto}
-#pedals{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
-#pedals button{min-height:68px;font-size:19px;touch-action:none;border-radius:14px;
-  background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 3px,transparent 3px 9px),var(--btn)}
-#pedals #gas{background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 3px,transparent 3px 9px),var(--acc);color:var(--accink)}
-#pedals button.on{transform:translateY(2px) scale(.98);filter:brightness(1.2)}
-#pedals[hidden]{display:none}
 .note{margin:0;color:var(--mut);font-size:13px;text-align:center}
 dialog{border:0;border-radius:16px;padding:20px;max-width:min(92vw,420px);background:#1d1c1a;color:#ece8dc}
 dialog::backdrop{background:rgba(0,0,0,.6)}
@@ -94,19 +88,11 @@ dialog .row button.pri{background:#ff5a1f;color:#160700}
 
   <main>
     <div class="gw"><svg id="g" viewBox="0 0 400 400" role="img" aria-label="Tachometer"></svg></div>
-    <p id="st" aria-live="polite">Simulation: Gas gedrückt halten</p>
+    <p id="st" aria-live="polite">Warte auf GPS-Signal …</p>
   </main>
 
   <section class="ctl">
-    <div id="pedals">
-      <button id="brk">Bremse</button>
-      <button id="gas">Gas</button>
-    </div>
     <div class="row">
-      <div class="seg" role="group" aria-label="Quelle">
-        <button id="mGps" aria-pressed="false">GPS</button>
-        <button id="mSim" aria-pressed="true">Simulation</button>
-      </div>
       <button id="lit" class="tog" aria-pressed="false">Licht</button>
     </div>
     <div class="row">
@@ -145,7 +131,7 @@ const STY = {
     needle: '#ff5a1f', nw: 3.6, tail: 30, hub: 19, uy: 150, hood: true, ky: 342,
     tot: { y: 240, int: 6, dec: 0 }, trip: { y: 278, int: 3, dec: 1 },
     decBg: '#ece8dc', decFg: '#111', frame: '#000', fstroke: '#2e2e2e',
-    flutter: .22, spring: [7, .62], car: { acc: 10, vmax: 228, brake: 30 },
+    flutter: .22, spring: [7, .62],
     start: { t: 287415, r: 42.7 }
   },
   kaefer: {
@@ -155,7 +141,7 @@ const STY = {
     needle: '#f2eee1', nw: 4.2, tail: 26, hub: 17, uy: 166, lamps: true, ky: 344,
     tot: { y: 246, int: 5, dec: 1 }, trip: { y: 284, int: 3, dec: 1 },
     decBg: '#f2eee1', decFg: '#111', frame: '#000', fstroke: '#555',
-    flutter: .9, spring: [5, .48], car: { acc: 5.5, vmax: 125, brake: 18 },
+    flutter: .9, spring: [5, .48],
     start: { t: 64213.7, r: 12.4 }
   },
   bike: {
@@ -165,7 +151,7 @@ const STY = {
     needle: '#f04a26', nw: 4.6, tail: 0, hub: 22, hubFill: '#f04a26', uy: 306, kx: 368, ky: 360,
     tot: { y: 320, int: 4, dec: 1 }, trip: { y: 358, int: 3, dec: 2 }, dw: 18, dgap: 6, sep: true,
     decBg: '#f4f1ea', decFg: '#c81d15', tripDecBg: '#f2d81c', tripDecFg: '#111', frame: '#000', fstroke: '#3a3a3a',
-    flutter: .35, spring: [8, .65], car: { acc: 3.2, vmax: 36, brake: 9 },
+    flutter: .35, spring: [8, .65],
     start: { t: 3482.6, r: 8.1 }
   }
 };
@@ -173,7 +159,7 @@ const LAMPS = [['#45e07a', -38], ['#3f86ff', -13], ['#ff3b30', 13], ['#45e07a', 
 
 /* ---------- state ---------- */
 let S = { k: 'limo', light: false, mode: 'sim', c: {} };
-let refs = {}, nx = 0, nv = 0, simV = 0, gas = false, brake = false;
+let refs = {}, nx = 0, nv = 0;
 let gpsV = 0, lastFix = 0, prevFix = null, watchId = null, wakeLock = null, resetAnim = null;
 
 const P = (r, a) => { a *= Math.PI / 180; return [(200 + r * Math.sin(a)).toFixed(2), (200 - r * Math.cos(a)).toFixed(2)]; };
@@ -322,20 +308,10 @@ function resetTrip() {
 let lastT = performance.now(), lastSave = 0;
 function frame(t) {
   const dt = Math.min(.05, (t - lastT) / 1000); lastT = t;
-  const s = STY[S.k], c = s.car;
+  const s = STY[S.k];
 
-  let target;
-  if (S.mode === 'sim') {
-    let a;
-    if (brake) a = -c.brake;
-    else if (gas) a = c.acc * (1 - (simV / c.vmax) ** 2);
-    else a = -(.6 + simV * .012 + simV * simV * .00004);
-    simV = Math.max(0, simV + a * dt);
-    target = simV;
-  } else {
-    if (performance.now() - lastFix > 6000) gpsV = 0;
-    target = gpsV;
-  }
+  if (performance.now() - lastFix > 6000) gpsV = 0;
+  const target = gpsV;
 
   /* distance */
   const d = target / 3600 * dt, cc = cur(), totMax = 10 ** s.tot.int, tripMax = 10 ** s.trip.int;
@@ -400,10 +376,9 @@ function onErr(e) {
     3: 'GPS antwortet nicht. Suche weiter …'
   };
   status(m[e.code] || 'GPS-Fehler');
-  if (e.code === 1) setMode('sim', true);
 }
 function gpsStart() {
-  if (!navigator.geolocation) { status('Dieser Browser bietet kein GPS.'); setMode('sim', true); return; }
+  if (!navigator.geolocation) { status('Dieser Browser bietet kein GPS.'); return; }
   status('Warte auf GPS-Signal …');
   try { watchId = navigator.geolocation.watchPosition(onFix, onErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }); }
   catch (e) { onErr({ code: 1 }); }
@@ -415,26 +390,16 @@ function gpsStop() {
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
 async function wake() {
-  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  try { if ('wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
 }
 
 /* ---------- UI ---------- */
-function setMode(m, keepMsg) {
-  if (S.mode === 'gps' && m !== 'gps') gpsStop();
-  S.mode = m;
-  $('mGps').setAttribute('aria-pressed', m === 'gps');
-  $('mSim').setAttribute('aria-pressed', m === 'sim');
-  $('pedals').hidden = m !== 'sim';
-  if (m === 'gps') { simV = 0; gpsStart(); }
-  else if (!keepMsg) status('Simulation: Gas gedrückt halten (oder Pfeiltaste hoch)');
-  save();
-}
 function setStyle(k) {
   S.k = k;
   document.body.dataset.s = k;
   document.querySelectorAll('#sty button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
   $('sub').textContent = STY[k].sub;
-  simV = Math.min(simV, STY[k].car.vmax); resetAnim = null;
+  resetAnim = null;
   build(); save();
 }
 function applyLight() {
@@ -451,28 +416,11 @@ function save() {
 }
 
 document.querySelectorAll('#sty button').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.k)));
-$('mGps').addEventListener('click', () => setMode('gps'));
-$('mSim').addEventListener('click', () => setMode('sim'));
 $('lit').addEventListener('click', () => { S.light = !S.light; applyLight(); save(); });
 $('rst').addEventListener('click', resetTrip);
 
-const pedal = (el, on) => {
-  const set = v => { on(v); el.classList.toggle('on', v); };
-  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} set(true); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(x => el.addEventListener(x, () => set(false)));
-  el.addEventListener('contextmenu', e => e.preventDefault());
-};
-pedal($('gas'), v => gas = v);
-pedal($('brk'), v => brake = v);
-addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
-  if (e.key === 'ArrowUp' || e.key === 'w') { gas = true; e.preventDefault(); }
-  if (e.key === 'ArrowDown' || e.key === 's') { brake = true; e.preventDefault(); }
-});
-addEventListener('keyup', e => {
-  if (e.key === 'ArrowUp' || e.key === 'w') gas = false;
-  if (e.key === 'ArrowDown' || e.key === 's') brake = false;
-});
+/* iOS grants the screen wake lock only after a tap */
+addEventListener('pointerdown', () => { if (!wakeLock) wake(); }, { passive: true });
 
 const fsEl = document.documentElement;
 if (!fsEl.requestFullscreen && !fsEl.webkitRequestFullscreen) $('fs').hidden = true;
@@ -481,7 +429,7 @@ $('fs').addEventListener('click', async () => {
     if (document.fullscreenElement || document.webkitFullscreenElement) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else await (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl);
   } catch (e) { status('Vollbild ist hier nicht verfügbar.'); }
-  if (S.mode === 'gps') wake();
+  wake();
 });
 
 const dlg = $('dlg');
@@ -502,7 +450,7 @@ $('frm').addEventListener('submit', e => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) save();
-  else if (S.mode === 'gps') wake();
+  else wake();
 });
 
 /* ---------- boot ---------- */
@@ -516,9 +464,9 @@ function start(d) {
     if (!c || !isFinite(c.t) || !isFinite(c.r)) S.c[k] = { ...STY[k].start };
   }
   if (!STY[S.k]) S.k = 'limo';
-  const m = S.mode; S.mode = 'sim';
+  S.mode = 'gps';
   setStyle(S.k);
-  setMode(m === 'gps' ? 'gps' : 'sim');
+  gpsStart();
   window.claude?.hot?.snapshot?.(() => S);
   requestAnimationFrame(t => { lastT = t; requestAnimationFrame(frame); });
 }
