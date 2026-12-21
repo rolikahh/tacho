@@ -41,7 +41,7 @@ header{display:flex;justify-content:flex-end;min-height:44px}
 body:not(.opts) .ctl{display:none}
 @media not all and (orientation:landscape) and (max-height:560px){
   body:not(.opts) .gw{width:min(94vw,74vh,620px)}
-  body[data-s=bike]:not(.opts) .gw{width:min(86vw,62vh,500px)}
+  body[data-s=bike] .gw,body[data-s=bike]:not(.opts) .gw{width:min(100vw - 8px,640px)}
 }
 .seg{display:flex;background:var(--btn);border-radius:12px;padding:3px;gap:2px}
 .seg button{background:transparent;color:var(--bink);opacity:.7}
@@ -51,9 +51,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button[aria-pressed=true].tog{background:var(--acc);color:var(--accink)}
 main{position:relative;z-index:1;display:grid;place-items:center;align-content:center;gap:6px}
 .gw{position:relative;width:min(94vw,60vh,620px);aspect-ratio:1}
-body[data-s=bike] .gw{aspect-ratio:4/5;width:min(80vw,54vh,500px)}
-body[data-s=bike] .gw::before{content:"";position:absolute;left:-60vw;right:-60vw;top:89%;height:7.5%;border-radius:99px;
-  background:linear-gradient(#7d848c,#f4f6f8 30%,#b9c0c7 55%,#5f666e 85%,#9aa1a8);box-shadow:0 10px 18px rgba(0,0,0,.35)}
+body[data-s=bike] .gw{aspect-ratio:352/466}
 .gauges{display:flex;gap:clamp(10px,3vw,44px);align-items:center;justify-content:center;width:100%}
 .gw svg{position:relative;display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
 .gw svg .tk{stroke:var(--tick)}
@@ -65,7 +63,6 @@ body[data-s=bike] .gw::before{content:"";position:absolute;left:-60vw;right:-60v
 #n{cursor:pointer}
 #n:focus-visible{outline:3px solid var(--acc);outline-offset:6px;border-radius:12px}
 #flag{transition:transform .6s cubic-bezier(.5,1.6,.5,1)}
-body[data-s=bike] .gw.nav::before{display:none}
 #knob{cursor:pointer;transition:transform .12s}
 #knob.press{transform:translateY(3px)}
 #st{margin:0;color:var(--mut);font-size:15px;text-align:center;min-height:22px}
@@ -97,7 +94,7 @@ dialog .att a{color:#ffb38f}
   body:not(.opts) .ctl{display:grid}
   .gw.nav{display:block}
   .gw{width:min(calc(100dvh - 118px),45vw)}
-  body[data-s=bike] .gw{width:min(calc((100dvh - 118px) * .84),40vw)}
+  body[data-s=bike] .gw{width:min(calc((100dvh - 118px) * .755),42vw)}
   #st{font-size:13px;min-height:18px}
   .ctl{max-width:none;grid-template-columns:1fr 1fr;gap:8px}
   .ctl .row{flex-wrap:nowrap}
@@ -204,9 +201,9 @@ const STY = {
   },
   bike: {
     sub: 'Fahrradtacho, Stil VDO der 80er', max: 40, a0: -135, a1: 135, minor: 1, mid: 5, lab: 10, zero: true,
-    shape: 'box', vb: '0 0 400 476', fr: 152, face: ['#161616', '#0a0a0a'], num: '#f4f2ec', night: '#fff3cf', glow: true,
+    shape: 'box', vb: '24 10 352 466', fr: 152, face: ['#161616', '#0a0a0a'], num: '#f4f2ec', night: '#fff3cf', glow: true,
     tick: '#f2d81c', arcW: 3.2, font: 'Varela Round', fw: 400, fs: 34, lr: 97, tl: [16, 14, 11], tw: [8, 3.6, 2.4], arc: true,
-    needle: '#f04a26', nw: 4.6, tail: 0, hub: 22, hubFill: '#f04a26', uy: 306, kx: 368, ky: 360, gy: 391,
+    needle: '#f04a26', nw: 4.6, tail: 0, hub: 22, hubFill: '#f04a26', uy: 306, kx: 364, ky: 360, gy: 391,
     tot: { y: 320, int: 4, dec: 1 }, trip: { y: 358, int: 3, dec: 2 }, dw: 18, dgap: 6, sep: true,
     decBg: '#f4f1ea', decFg: '#c81d15', tripDecBg: '#f2d81c', tripDecFg: '#111', frame: '#000', fstroke: '#3a3a3a',
     flutter: .35, spring: [8, .65],
