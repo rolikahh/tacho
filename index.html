@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Oswald:wght@400;500&family=Varela+Round&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'DDIN';src:url(fonts/d-din-pro-500.woff2) format('woff2');font-weight:500;font-display:block}
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -53,6 +54,8 @@ body[data-s=bike] .gw{aspect-ratio:352/466;width:min(100cqw,(100cqh - 30px) * .7
 .gw svg{position:relative;display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
 .gw svg .tk{stroke:var(--tick)}
 .gw svg .nm{fill:var(--num)}
+.gw svg .nl{stroke:var(--num)}
+.gw svg.night .ico{filter:url(#glow)}
 .gw svg.night .scale,.gw svg.night .nd{filter:url(#glow)}
 .gw svg .tint{opacity:0;transition:opacity .5s}
 .gw svg.night .tint{opacity:1}
@@ -226,7 +229,7 @@ function counter(key, y, nInt, nDec, s) {
   for (let i = 0; i < n; i++) {
     const dec = i >= nInt, x = x0 + i * (w + gap), fg = dec ? dFg : '#f2efe6';
     o += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${dec ? dBg : '#0d0d0d'}"/><g class="wh-${key}">`;
-    for (let d = 0; d <= 10; d++) o += `<text x="${x + w / 2}" y="${(y + h * .79 + d * h).toFixed(2)}" fill="${fg}" text-anchor="middle" font-size="${h * .84}" font-family="${s.font}" font-weight="600">${d % 10}</text>`;
+    for (let d = 0; d <= 10; d++) o += `<text x="${x + w / 2}" y="${(y + h * .79 + d * h).toFixed(2)}" fill="${fg}" text-anchor="middle" font-size="${h * .9}" font-family="DDIN, ${s.font}" font-weight="500">${d % 10}</text>`;
     o += `</g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#drum)"/>`;
   }
   return o + '</g>';
@@ -344,7 +347,7 @@ function build() {
 
 /* ---------- destination instrument (DME-style, landscape only) ---------- */
 const nsvg = $('n');
-const NAV = { limo: { rows: [240, 290], fy: 138, ny: 127 }, kaefer: { rows: [244, 294], fy: 138, ny: 127 }, bike: { rows: [302, 352], fy: 234, ny: 392 } };
+const NAV = { limo: { rows: [238, 276], fy: 138, ny: 127 }, kaefer: { rows: [242, 280], fy: 138, ny: 127 }, bike: { rows: [300, 340], fy: 234, ny: 392 } };
 let nrefs = {}, mx = 0, mv = 0, airShown = 0, roadShown = 0, navSc = { max: 10, step: 2 };
 /* linear scale running from 0 to the full distance measured when the destination was set,
    rounded up to a round end value with at most 8 labelled steps */
@@ -376,8 +379,7 @@ function buildNav() {
     const [x, y] = P(s.lr + 4, navAng(s, i * navSc.step));
     sc += `<text class="nm" x="${x}" y="${(+y + fs * .36).toFixed(2)}" text-anchor="middle" font-size="${fs}" font-family="${s.font}" font-weight="${s.fw}">${fmtKm(i * navSc.step)}</text>`;
   }
-  const [y1, y2] = nv.rows, lab = (y, t) => `<text class="nm" x="200" y="${y - 7}" text-anchor="middle" font-size="13" letter-spacing="1.5" font-family="${s.font}" font-weight="600">${t}</text>`;
-  sc += lab(y1, 'LUFTLINIE km') + lab(y2, 'STRECKE km');
+  const [y1, y2] = nv.rows;
   sc += `<text class="nm" id="nName" x="200" y="${nv.ny}" text-anchor="middle" font-size="16" font-family="${s.font}" font-weight="500"></text>`;
   o += `<g class="scale">${sc}</g>`;
 
@@ -389,8 +391,13 @@ function buildNav() {
     + `<text x="200" y="${fy + 13.2}" text-anchor="middle" font-size="11.5" font-weight="700" font-family="Barlow Semi Condensed" fill="#111">OFF</text></g></g>`;
 
   /* drums + small bearing arrow beside the air distance */
-  o += counter('air', y1, 4, 1, s) + counter('road', y2, 4, 1, s);
-  const w = s.dw || 15, W = 5 * w + 4 * (s.dgap || 1.6), ax = 200 - W / 2 - 21, ay = y1 + 10.5;
+  o += counter('air', y1, 3, 1, s) + counter('road', y2, 3, 1, s);
+  const w = s.dw || 15, W = 4 * w + 3 * (s.dgap || 1.6), ix = 200 - W / 2 - 22, ax = 200 + W / 2 + 22, ay = y1 + 10.5, ry = y2 + 10.5;
+  /* symbols left of the drums: air line (two dots, a gap, a line between) and a road in perspective */
+  o += `<g class="ico"><circle class="nm" cx="${ix - 10}" cy="${ay}" r="2.8"/><circle class="nm" cx="${ix + 10}" cy="${ay}" r="2.8"/>`
+    + `<path class="nl" d="M${ix - 5} ${ay}h10" stroke-width="1.8" stroke-linecap="round"/>`
+    + `<path class="nl" d="M${ix - 10} ${ry + 9}L${ix - 3} ${ry - 9}M${ix + 10} ${ry + 9}L${ix + 3} ${ry - 9}" stroke-width="1.8" stroke-linecap="round" fill="none"/>`
+    + `<path class="nl" d="M${ix} ${ry + 8}v-4M${ix} ${ry + 1}v-3M${ix} ${ry - 5}v-2.5" stroke-width="1.6" stroke-linecap="round"/></g>`;
   o += `<g id="nArr"><circle class="tk" cx="${ax}" cy="${ay}" r="9.5" fill="none" stroke-width="1.2"/>`
     + `<g id="nArrP"><path class="nm" d="M${ax} ${ay - 7.5}l4.2 11-4.2-2.6-4.2 2.6z"/></g></g>`;
 
@@ -450,8 +457,8 @@ function navFrame(dt) {
   const k = Math.min(1, dt * 2.5);
   airShown += ((air ?? 0) - airShown) * k;
   roadShown += ((roadNow ?? 0) - roadShown) * k;
-  drawWheels('air', wheels(Math.min(airShown, 9999.9) * 10, 5), nrefs);
-  drawWheels('road', wheels(Math.min(roadShown, 9999.9) * 10, 5), nrefs);
+  drawWheels('air', wheels(Math.min(airShown, 999.9) * 10, 4), nrefs);
+  drawWheels('road', wheels(Math.min(roadShown, 999.9) * 10, 4), nrefs);
   const tg = roadNow ?? air ?? 0;
   mv += (16 * (tg - mx) - 2 * .8 * 4 * mv) * dt; mx += mv * dt;
   if (mx < 0) { mx = 0; mv = 0; }
